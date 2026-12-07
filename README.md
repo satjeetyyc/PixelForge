@@ -13,6 +13,7 @@ processing, transformation, and visual analysis.
 ![Pillow](https://img.shields.io/badge/Pillow-Image_Processing-10B981?style=for-the-badge)
 ![Tests](https://img.shields.io/badge/Local_Tests-61_Passed-10B981?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-Active_Development-10B981?style=for-the-badge)
+![License](https://img.shields.io/badge/License-MIT-10B981?style=for-the-badge)
 
 **Built with Python, CustomTkinter, and Pillow.**
 
@@ -87,7 +88,30 @@ a dedicated image processing engine.
 
 ## Screenshots
 
-Application screenshots will be added before public release.
+### Main Workspace
+
+A modern dark-themed editing environment with emerald accents.
+
+![PixelForge Workspace](screenshots/workspace.png)
+
+### Before and After Comparison
+
+Compare original and edited images side by side.
+
+![Before and After Comparison](screenshots/comparison.png)
+
+### Interactive Cropping
+
+Select and crop specific image regions directly within the workspace.
+
+![Interactive Cropping](screenshots/cropping.png)
+
+### Advanced Image Adjustments
+
+Fine-tune image properties with interactive controls and RGB histogram visualization.
+
+![Advanced Image Adjustments](screenshots/adjustments.png)
+
 
 ## Technology Stack
 
@@ -164,10 +188,13 @@ input validation, transformations, and image preservation.
 
 ### 1. Obtain the Project
 
-After the repository is publicly available, clone it using Git
-or download the source code.
+Clone the repository:
 
-Open a terminal inside the PixelForge directory.
+```bash
+git clone https://github.com/satjeetyyc/PixelForge.git
+cd PixelForge
+```
+
 
 ### 2. Create a Virtual Environment
 
@@ -324,7 +351,9 @@ Calgary, Alberta, Canada
 
 ## License
 
-License selection is pending.
+PixelForge is distributed under the MIT License.
+
+See the [LICENSE](LICENSE) file for details.
 
 ---
 
