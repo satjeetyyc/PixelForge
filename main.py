@@ -31,7 +31,8 @@ HOVER = "#30363D"
 ACCENT = "#38BDF8"
 TEXT = "#F0F6FC"
 MUTED = "#8B949E"
-GREEN = "#238636"
+GREEN = "#10B981"
+GREEN_DARK = "#047857"
 
 
 # ==========================================
@@ -127,7 +128,7 @@ class PixelForge(ctk.CTk):
 
         self.tool_button(
             sidebar, "Export Image",
-            self.export_image, GREEN
+            self.export_image, GREEN_DARK
         )
 
         self.section(sidebar, "HISTORY")
@@ -288,7 +289,7 @@ class PixelForge(ctk.CTk):
             adjustments,
             "Apply Adjustments",
             self.apply_adjustments,
-            "#0369A1"
+            GREEN_DARK
         )
 
         self.tool_button(
@@ -378,7 +379,7 @@ class PixelForge(ctk.CTk):
             command=command,
             height=34,
             fg_color=colour,
-            hover_color=HOVER,
+            hover_color=GREEN if colour == GREEN_DARK else HOVER,
             corner_radius=6,
             font=("Arial", 12)
         )
@@ -410,7 +411,7 @@ class PixelForge(ctk.CTk):
         value_label = ctk.CTkLabel(
             row,
             text="1.00",
-            text_color=ACCENT
+            text_color=GREEN
         )
         value_label.pack(side="right")
 
@@ -419,8 +420,9 @@ class PixelForge(ctk.CTk):
             from_=0,
             to=2,
             number_of_steps=100,
-            progress_color=ACCENT,
-            button_color=ACCENT,
+            progress_color=GREEN,
+            button_color=GREEN,
+            button_hover_color=GREEN_DARK,
             command=lambda value, n=name:
                 self.slider_changed(n, value)
         )
@@ -924,7 +926,8 @@ class PixelForge(ctk.CTk):
     def set_status(self, message):
 
         self.status_label.configure(
-            text=message
+            text=message,
+        text_color=GREEN
         )
 
 
