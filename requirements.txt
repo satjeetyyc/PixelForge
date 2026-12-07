@@ -6,3 +6,4 @@ pillow==13.0.0
 pluggy==1.7.0
 Pygments==2.21.0
 pytest==9.2.0
+tkinterdnd2==0.7.0

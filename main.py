@@ -1,8 +1,7 @@
-
 """
 PixelForge - Image Processing Studio
 Developer: Satjeet Mahay
-Version: 2.0
+Version: 3.0
 
 Desktop image editor powered by CustomTkinter and Pillow.
 """
@@ -12,7 +11,8 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, simpledialog
 
 import customtkinter as ctk
-from PIL import Image
+from PIL import Image, ImageTk
+import math
 
 import image_engine as engine
 
@@ -63,7 +63,15 @@ class PixelForge(ctk.CTk):
         self.sliders = {}
         self.slider_labels = {}
 
+        self.zoom = 1.0
+        self.pan = [0, 0]
+        self.compare = False
+        self.crop_mode = False
+        self.drag_start = None
+        self.image_bounds = None
+        self.photos = []
         self.create_interface()
+        self.setup_drop()
         self.bind_shortcuts()
 
 
@@ -232,34 +240,21 @@ class PixelForge(ctk.CTk):
         )
         self.compare_button.pack(side="right")
 
-        self.canvas = ctk.CTkFrame(
-            center,
-            fg_color=BACKGROUND,
-            corner_radius=8
-        )
-        self.canvas.pack(
-            fill="both",
-            expand=True,
-            padx=12,
-            pady=(0, 12)
-        )
-
-        self.image_label = ctk.CTkLabel(
-            self.canvas,
-            text="No image loaded\n\nImport an image to begin",
-            font=("Arial", 18),
-            text_color=MUTED
-        )
-        self.image_label.place(
-            relx=0.5,
-            rely=0.5,
-            anchor="center"
-        )
-
-        self.canvas.bind(
-            "<Configure>",
-            lambda event: self.update_preview()
-        )
+        tools = ctk.CTkFrame(center, fg_color="transparent")
+        tools.pack(fill="x", padx=8, pady=4)
+        for label, action in [("−", lambda: self.change_zoom(1/1.25)),
+                              ("+", lambda: self.change_zoom(1.25)),
+                              ("Fit", self.fit_view), ("Compare", self.compare_view),
+                              ("Crop", self.crop_dialog)]:
+            ctk.CTkButton(tools, text=label, width=55, fg_color=BUTTON,
+                          command=action).pack(side="left", padx=2)
+        self.canvas = tk.Canvas(center, bg=BACKGROUND, highlightthickness=0)
+        self.canvas.pack(fill="both", expand=True, padx=12, pady=12)
+        self.canvas.bind("<Configure>", lambda e: self.update_preview())
+        self.canvas.bind("<ButtonPress-1>", self.pointer_down)
+        self.canvas.bind("<B1-Motion>", self.pointer_move)
+        self.canvas.bind("<ButtonRelease-1>", self.pointer_up)
+        self.bind("<Escape>", lambda e: self.cancel_crop())
 
         # Right adjustment panel
 
@@ -298,6 +293,10 @@ class PixelForge(ctk.CTk):
             self.reset_sliders
         )
 
+        self.section(adjustments, "RGB HISTOGRAM")
+        self.histogram = tk.Canvas(adjustments, width=210, height=100,
+                                   bg=BACKGROUND, highlightthickness=0)
+        self.histogram.pack(fill="x", padx=5, pady=5)
         self.section(adjustments, "IMAGE INFORMATION")
 
         self.info_label = ctk.CTkLabel(
@@ -344,7 +343,7 @@ class PixelForge(ctk.CTk):
 
         ctk.CTkLabel(
             self,
-            text="Developed by Satjeet Mahay | PixelForge v2.0",
+            text="Developed by Satjeet Mahay | PixelForge v3.0",
             font=("Arial", 11),
             text_color=MUTED
         ).pack(pady=(0, 10))
@@ -365,7 +364,7 @@ class PixelForge(ctk.CTk):
         ).pack(
             fill="x",
             padx=10,
-            pady=(18, 6)
+            pady=(12, 4)
         )
 
 
@@ -377,7 +376,7 @@ class PixelForge(ctk.CTk):
             parent,
             text=text,
             command=command,
-            height=34,
+            height=30,
             fg_color=colour,
             hover_color=GREEN if colour == GREEN_DARK else HOVER,
             corner_radius=6,
@@ -438,9 +437,9 @@ class PixelForge(ctk.CTk):
     # 05. IMAGE IMPORT AND EXPORT
     # ==========================================
 
-    def import_image(self):
+    def import_image(self, path=None):
 
-        path = filedialog.askopenfilename(
+        path = path or filedialog.askopenfilename(
             title="Import Image",
             filetypes=[
                 (
@@ -461,6 +460,10 @@ class PixelForge(ctk.CTk):
             self.current_image = image
             self.file_name = os.path.basename(path)
 
+            self.zoom = 1.0
+            self.pan = [0, 0]
+            self.compare = False
+            self.crop_mode = False
             self.undo_stack.clear()
             self.redo_stack.clear()
 
@@ -506,7 +509,14 @@ class PixelForge(ctk.CTk):
                 else self.current_image
             )
 
-            engine.save_image(image, path)
+            options = {}
+            if os.path.splitext(path)[1].lower() in (".jpg", ".jpeg", ".webp"):
+                quality = simpledialog.askinteger("Export quality", "Quality (1–100):",
+                    initialvalue=95, minvalue=1, maxvalue=100, parent=self)
+                if quality is None:
+                    return
+                options["quality"] = quality
+            image.save(path, **options)
 
             self.set_status(
                 f"Exported: {os.path.basename(path)}"
@@ -528,48 +538,139 @@ class PixelForge(ctk.CTk):
     # 06. IMAGE PREVIEW
     # ==========================================
 
+    def edited_image(self):
+        return self.preview_image if self.preview_image is not None else self.current_image
+
+    def setup_drop(self):
+        try:
+            from tkinterdnd2 import TkinterDnD, DND_FILES
+            TkinterDnD._require(self)
+            self.canvas.drop_target_register(DND_FILES)
+            self.canvas.dnd_bind("<<Drop>>", self.drop_image)
+        except Exception:
+            self.set_status("Drag and drop unavailable; use Import Image")
+
+    def drop_image(self, event):
+        paths = self.tk.splitlist(event.data)
+        if paths:
+            self.import_image(paths[0])
+        return "copy"
+
     def update_preview(self):
-
+        c = self.canvas
+        w, h = c.winfo_width(), c.winfo_height()
+        c.delete("all")
+        self.photos = []
+        self.image_bounds = None
         if self.current_image is None:
+            c.create_text(w/2, h/2, text="Import or drop an image to begin", fill=MUTED)
             return
-
-        if self.show_original:
-            image = self.original_image
-        elif self.preview_image is not None:
-            image = self.preview_image
+        if w < 20 or h < 40:
+            return
+        edited = self.edited_image()
+        def draw(image, left, width, title, zoom, pan):
+            scale = min(max(1,width-20)/image.width, max(1,h-45)/image.height)*zoom
+            scale = min(scale, 4096/max(image.size))
+            dw, dh = max(1,round(image.width*scale)), max(1,round(image.height*scale))
+            x, y = left+(width-dw)/2+pan[0], (h-dh)/2+pan[1]+10
+            photo = ImageTk.PhotoImage(image.resize((dw,dh), Image.Resampling.LANCZOS))
+            self.photos.append(photo)
+            c.create_image(x,y,anchor="nw",image=photo)
+            c.create_text(left+width/2,12,text=title,fill=TEXT)
+            return x,y,dw,dh
+        if self.compare:
+            draw(self.original_image,0,w/2,"ORIGINAL",1,(0,0))
+            draw(edited,w/2,w/2,"EDITED",1,(0,0))
+            c.create_line(w/2,0,w/2,h,fill=MUTED)
         else:
-            image = self.current_image
+            image = self.original_image if self.show_original else edited
+            self.image_bounds = draw(image,0,w,"ORIGINAL" if self.show_original else "EDITED",self.zoom,self.pan)
+        self.draw_histogram(edited)
 
-        width = max(1, self.canvas.winfo_width() - 30)
-        height = max(1, self.canvas.winfo_height() - 30)
-
-        if width < 10 or height < 10:
+    def draw_histogram(self, image):
+        if not hasattr(self, "histogram"):
             return
+        c = self.histogram
+        c.delete("all")
+        sample = image.copy()
+        sample.thumbnail((512,512))
+        values = sample.convert("RGB").histogram()
+        peak = max(1,max(values))
+        for channel, color in enumerate(("#F87171","#34D399","#60A5FA")):
+            points = []
+            for i in range(256):
+                points.extend((i*209/255, 98-96*values[channel*256+i]/peak))
+            c.create_line(*points,fill=color)
 
-        preview = image.copy()
+    def change_zoom(self, factor):
+        if self.current_image is None or self.compare:
+            return
+        self.cancel_crop()
+        self.zoom = max(0.25,min(8,self.zoom*factor))
+        self.update_preview()
+        self.set_status(f"Zoom: {self.zoom*100:.0f}% of fit")
 
-        preview.thumbnail(
-            (width, height),
-            Image.Resampling.LANCZOS
-        )
+    def fit_view(self):
+        self.zoom, self.pan = 1.0, [0,0]
+        self.cancel_crop()
+        self.update_preview()
 
-        self.display_image = ctk.CTkImage(
-            light_image=preview,
-            dark_image=preview,
-            size=preview.size
-        )
+    def compare_view(self):
+        if self.require_image():
+            self.cancel_crop()
+            self.compare = not self.compare
+            self.update_preview()
 
-        self.image_label.configure(
-            image=self.display_image,
-            text=""
-        )
+    def cancel_crop(self):
+        self.crop_mode = False
+        self.drag_start = None
+        self.canvas.delete("selection")
+        self.canvas.configure(cursor="")
 
+    def pointer_down(self, event):
+        if self.current_image is not None and not self.compare:
+            self.drag_start = (event.x,event.y)
+
+    def pointer_move(self, event):
+        if self.drag_start is None:
+            return
+        x,y = self.drag_start
+        if self.crop_mode:
+            self.canvas.delete("selection")
+            self.canvas.create_rectangle(x,y,event.x,event.y,outline=GREEN,width=2,tags="selection")
+        else:
+            self.pan[0] += event.x-x
+            self.pan[1] += event.y-y
+            self.drag_start = (event.x,event.y)
+            self.update_preview()
+
+    def pointer_up(self, event):
+        start = self.drag_start
+        self.drag_start = None
+        if not self.crop_mode or start is None or self.image_bounds is None:
+            return
+        x,y,dw,dh = self.image_bounds
+        image = self.edited_image()
+        def convert(px,py):
+            return (max(0,min(image.width,(px-x)*image.width/dw)),
+                    max(0,min(image.height,(py-y)*image.height/dh)))
+        a,b = convert(*start),convert(event.x,event.y)
+        box = (math.floor(min(a[0],b[0])),math.floor(min(a[1],b[1])),
+               math.ceil(max(a[0],b[0])),math.ceil(max(a[1],b[1])))
+        self.cancel_crop()
+        if box[2]<=box[0] or box[3]<=box[1]:
+            return
+        if messagebox.askyesno("Crop",f"Crop to {box[2]-box[0]} × {box[3]-box[1]} pixels?",parent=self):
+            self.apply_operation(lambda im: engine.crop_image(im,*box),"Crop Image")
+            self.fit_view()
 
     def toggle_original(self):
 
         if not self.require_image():
             return
 
+        self.cancel_crop()
+        self.compare = False
         self.show_original = not self.show_original
 
         if self.show_original:
@@ -804,14 +905,14 @@ class PixelForge(ctk.CTk):
         if width is None:
             return
 
-        height = simpledialog.askinteger(
-            "Resize Image",
-            "Enter new height in pixels:",
-            initialvalue=self.current_image.height,
-            minvalue=1,
-            maxvalue=10000,
-            parent=self
-        )
+        if messagebox.askyesno("Aspect ratio", "Keep original aspect ratio?", parent=self):
+            height = max(1, round(width * self.current_image.height / self.current_image.width))
+            if height > 10000:
+                messagebox.showerror("Resize", "Height exceeds 10000 pixels")
+                return
+        else:
+            height = simpledialog.askinteger("Resize Image", "New height in pixels:",
+                initialvalue=self.current_image.height, minvalue=1, maxvalue=10000, parent=self)
 
         if height is None:
             return
@@ -825,51 +926,15 @@ class PixelForge(ctk.CTk):
 
 
     def crop_dialog(self):
-
         if not self.require_image():
             return
-
-        width = self.current_image.width
-        height = self.current_image.height
-
-        coordinates = simpledialog.askstring(
-            "Crop Image",
-            "Enter left, top, right, bottom coordinates:",
-            initialvalue=f"0, 0, {width}, {height}",
-            parent=self
-        )
-
-        if coordinates is None:
-            return
-
-        try:
-            values = [
-                int(value.strip())
-                for value in coordinates.split(",")
-            ]
-
-            if len(values) != 4:
-                raise ValueError(
-                    "Enter exactly four coordinates."
-                )
-
-            self.apply_operation(
-                lambda image: engine.crop_image(
-                    image, *values
-                ),
-                "Crop Image"
-            )
-
-        except ValueError as error:
-            messagebox.showerror(
-                "Invalid Coordinates",
-                str(error)
-            )
-
-
-    # ==========================================
-    # 11. APPLICATION UTILITIES
-    # ==========================================
+        self.compare = False
+        self.show_original = False
+        self.compare_button.configure(text="View Original")
+        self.fit_view()
+        self.crop_mode = True
+        self.canvas.configure(cursor="crosshair")
+        self.set_status("Drag a crop rectangle; Escape cancels")
 
     def require_image(self):
 
@@ -908,6 +973,7 @@ class PixelForge(ctk.CTk):
 
 
     def refresh(self):
+        self.cancel_crop()
 
         self.show_original = False
 
@@ -937,7 +1003,8 @@ class PixelForge(ctk.CTk):
             "o": self.import_image,
             "s": self.export_image,
             "z": self.undo,
-            "Shift-z": self.redo
+            "Shift-z": self.redo,
+            "Shift-Z": self.redo
         }
 
         modifiers = ["Control"]
