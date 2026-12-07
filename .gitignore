@@ -4,3 +4,10 @@ __pycache__/
 .DS_Store
 .pytest_cache/
 .env
+
+.idea/
+brightness.png
+contrast.png
+grayscale.png
+inverted.png
+original.png
