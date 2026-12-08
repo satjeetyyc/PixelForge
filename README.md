@@ -9,11 +9,12 @@ A modern Python desktop application for interactive image editing,
 processing, transformation, and visual analysis.
 
 ![Version](https://img.shields.io/badge/version-3.0.0-10B981?style=for-the-badge)
-![Python](https://img.shields.io/badge/Python-3.14-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.13%20%7C%203.14-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![Pillow](https://img.shields.io/badge/Pillow-Image_Processing-10B981?style=for-the-badge)
-![Tests](https://img.shields.io/badge/Local_Tests-61_Passed-10B981?style=for-the-badge)
-![Status](https://img.shields.io/badge/Status-Active_Development-10B981?style=for-the-badge)
+![Unit Tests](https://img.shields.io/badge/Unit_Tests-61-10B981?style=for-the-badge)
 ![License](https://img.shields.io/badge/License-MIT-10B981?style=for-the-badge)
+
+[![PixelForge CI](https://github.com/satjeetyyc/PixelForge/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/satjeetyyc/PixelForge/actions/workflows/tests.yml)
 
 **Built with Python, CustomTkinter, and Pillow.**
 
@@ -112,7 +113,6 @@ Fine-tune image properties with interactive controls and RGB histogram visualiza
 
 ![Advanced Image Adjustments](screenshots/adjustments.png)
 
-
 ## Technology Stack
 
 | Technology | Purpose |
@@ -135,6 +135,12 @@ PixelForge/
 │   └── workflows/
 │       └── tests.yml
 │
+├── screenshots/
+│   ├── workspace.png
+│   ├── comparison.png
+│   ├── cropping.png
+│   └── adjustments.png
+│
 ├── tests/
 │   └── test_image_engine.py
 │
@@ -142,6 +148,7 @@ PixelForge/
 ├── image_engine.py
 ├── requirements.txt
 ├── README.md
+├── LICENSE
 └── .gitignore
 ```
 
@@ -177,6 +184,14 @@ to be tested without launching the desktop application.
 Contains automated tests covering image processing behaviour,
 input validation, transformations, and image preservation.
 
+### Continuous Integration Layer
+
+`.github/workflows/tests.yml`
+
+Automatically installs dependencies and executes the
+image processing test suite across multiple operating
+systems and Python versions.
+
 ## Installation
 
 ### Prerequisites
@@ -186,6 +201,9 @@ input validation, transformations, and image preservation.
 - A working Tkinter installation
 - pip package manager
 
+The image processing test suite has been verified using
+Python 3.13 and Python 3.14.
+
 ### 1. Obtain the Project
 
 Clone the repository:
@@ -194,7 +212,6 @@ Clone the repository:
 git clone https://github.com/satjeetyyc/PixelForge.git
 cd PixelForge
 ```
-
 
 ### 2. Create a Virtual Environment
 
@@ -242,7 +259,8 @@ adjust the commands accordingly.
 
 ## Automated Testing
 
-PixelForge includes 61 automated unit tests.
+PixelForge includes 61 automated unit tests designed to
+verify the behaviour and reliability of its image processing engine.
 
 The test suite covers:
 
@@ -268,37 +286,62 @@ Run tests with compact output:
 python -m pytest -q
 ```
 
-### Latest Local Test Result
+### Verified Local Test Result
 
 ```text
-61 passed in 0.03s
+61 passed
 ```
 
 Test execution times may vary between systems.
 
+The automated tests currently focus on the image processing
+engine rather than the complete graphical interface.
+
 ## Continuous Integration
 
-A GitHub Actions workflow is configured to automatically
-install dependencies and execute the test suite across
-multiple operating system and Python environments.
+PixelForge uses GitHub Actions to automatically install
+dependencies and execute the automated test suite.
 
-Remote workflow execution will be verified after
-the repository is published.
+The workflow is triggered by:
 
-The automated tests currently cover the image processing
-engine rather than the complete graphical interface.
+- Pushes to the main branch
+- Pull requests targeting the main branch
+- Manual workflow execution
+
+### Verified CI Environments
+
+| Operating System | Python 3.13 | Python 3.14 |
+|---|---|---|
+| Ubuntu Linux | Passed | Passed |
+| macOS | Passed | Passed |
+| Windows | Passed | Passed |
+
+All six configured CI jobs completed successfully in
+the verified workflow run.
+
+The workflow dependencies were subsequently updated to
+resolve Node.js deprecation warnings.
+
+[View verified CI run](https://github.com/satjeetyyc/PixelForge/actions/runs/47940238590)
+
+[View latest workflow results](https://github.com/satjeetyyc/PixelForge/actions)
+
+Cross-platform verification applies to the automated
+image processing tests. Full graphical interface
+compatibility remains a future testing objective.
 
 ## Version History
 
-| Version | Release | Highlights |
+| Version | Milestone | Highlights |
 |---|---|---|
 | v1.0 | Initial development | Core image processing engine |
 | v2.0.0 | Advanced Editor | Desktop interface, filters, adjustments, editing history |
 | v2.1.0 | Emerald Edition | Refined visual styling and emerald accents |
 | v3.0.0 | Professional Studio | Interactive cropping, zoom, pan, histogram, comparison and drag-and-drop |
 
-Automated testing and continuous integration were added
-following the v3.0.0 milestone.
+Automated testing, continuous integration, licensing,
+and expanded documentation were added following
+the v3.0.0 milestone.
 
 ## Known Limitations
 
@@ -308,8 +351,12 @@ following the v3.0.0 milestone.
 - Editing history can consume significant memory for large images.
 - Full graphical interface compatibility across operating
   systems has not yet been verified.
+- Automated tests currently focus on the image processing
+  engine rather than graphical interface interactions.
 
 ## Development Roadmap
+
+### Completed
 
 - [x] Core image processing engine
 - [x] Desktop graphical interface
@@ -322,7 +369,14 @@ following the v3.0.0 milestone.
 - [x] Side-by-side comparison
 - [x] Automated unit testing
 - [x] Continuous integration configuration
-- [ ] Cross-platform verification
+- [x] Cross-platform image processing test verification
+- [x] CI dependency modernization
+- [x] Public repository documentation
+- [x] MIT licensing
+
+### Future Development
+
+- [ ] Full cross-platform graphical interface verification
 - [ ] Large-image performance optimization
 - [ ] Transparency preservation
 - [ ] Batch image processing
