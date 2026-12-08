@@ -8,7 +8,7 @@
 A modern Python desktop application for interactive image editing,
 processing, transformation, and visual analysis.
 
-![Version](https://img.shields.io/badge/version-3.0.0-10B981?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-3.0.1-10B981?style=for-the-badge)
 ![Python](https://img.shields.io/badge/Python-3.13%20%7C%203.14-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![Pillow](https://img.shields.io/badge/Pillow-Image_Processing-10B981?style=for-the-badge)
 ![Unit Tests](https://img.shields.io/badge/Unit_Tests-61-10B981?style=for-the-badge)
@@ -338,6 +338,7 @@ compatibility remains a future testing objective.
 | v2.0.0 | Advanced Editor | Desktop interface, filters, adjustments, editing history |
 | v2.1.0 | Emerald Edition | Refined visual styling and emerald accents |
 | v3.0.0 | Professional Studio | Interactive cropping, zoom, pan, histogram, comparison and drag-and-drop |
+| v3.0.1 | Portfolio Release | 61 automated unit tests, verified cross-platform CI, expanded documentation, screenshots and MIT license |
 
 Automated testing, continuous integration, licensing,
 and expanded documentation were added following
